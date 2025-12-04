@@ -1,0 +1,355 @@
+@model GestionApprovisionnements.ViewModels.ApprovisionnementListViewModel
+@{
+    ViewData["Title"] = "Gestion des Approvisionnements";
+}
+
+<div class="container mt-4">
+    <!-- Titre -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h2">Gestion des Approvisionnements</h1>
+        <a asp-action="Create" class="btn btn-primary">
+            <i class="fas fa-plus-circle me-2"></i>Nouvel approvisionnement
+        </a>
+    </div>
+
+    <!-- Messages -->
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <!-- Filtres et recherche -->
+    <div class="card border-0 shadow mb-4">
+        <div class="card-header bg-white py-3">
+            <h5 class="mb-0"><i class="fas fa-filter me-2"></i>Filtres et recherche</h5>
+        </div>
+        <div class="card-body">
+            <form method="get" asp-action="Index" class="row g-3">
+                <div class="col-md-3">
+                    <input type="text" class="form-control" 
+                           name="search" 
+                           placeholder="Recherche..."
+                           value="@Model.SearchTerm">
+                </div>
+                
+                <div class="col-md-3">
+                    <select class="form-select" name="fournisseurId">
+                        <option value="">Tous les fournisseurs</option>
+                        @foreach (var fournisseur in Model.Fournisseurs)
+                        {
+                            <option value="@fournisseur.Id" 
+                                    selected="@(Model.FournisseurId == fournisseur.Id)">
+                                @fournisseur.Nom
+                            </option>
+                        }
+                    </select>
+                </div>
+                
+                <div class="col-md-3">
+                    <select class="form-select" name="articleId">
+                        <option value="">Tous les articles</option>
+                        @foreach (var article in Model.Articles)
+                        {
+                            <option value="@article.Id" 
+                                    selected="@(Model.ArticleId == article.Id)">
+                                @article.Nom
+                            </option>
+                        }
+                    </select>
+                </div>
+                
+                <div class="col-md-3">
+                    <select class="form-select" name="tri">
+                        @foreach (var option in (SelectList)ViewBag.TriSelect)
+                        {
+                            <option value="@option.Value" 
+                                    selected="@(option.Value == Model.Tri)">
+                                @option.Text
+                            </option>
+                        }
+                    </select>
+                </div>
+                
+                <div class="col-md-3">
+                    <label class="form-label">Du</label>
+                    <input type="date" class="form-control" 
+                           name="dateDebut" 
+                           value="@(Model.DateDebut?.ToString("yyyy-MM-dd"))">
+                </div>
+                
+                <div class="col-md-3">
+                    <label class="form-label">Au</label>
+                    <input type="date" class="form-control" 
+                           name="dateFin" 
+                           value="@(Model.DateFin?.ToString("yyyy-MM-dd"))">
+                </div>
+                
+                <div class="col-md-6 d-flex align-items-end gap-2">
+                    <button type="submit" class="btn btn-outline-primary">
+                        <i class="fas fa-search me-2"></i>Filtrer
+                    </button>
+                    <a asp-action="Index" class="btn btn-outline-danger">
+                        <i class="fas fa-times me-2"></i>Réinitialiser
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-0">
+            @if (Model.Approvisionnements.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th scope="col" class="ps-4">Référence</th>
+                                <th scope="col">Date</th>
+                                <th scope="col">Fournisseur</th>
+                                <th scope="col">Articles</th>
+                                <th scope="col">Montant total</th>
+                                <th scope="col">Statut</th>
+                                <th scope="col" class="text-end pe-4">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var appro in Model.Approvisionnements)
+                            {
+                                <tr>
+                                    <td class="ps-4 fw-bold">@appro.Reference</td>
+                                    <td>@appro.DateApprovisionnement.ToString("dd/MM/yyyy")</td>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="bg-primary bg-opacity-10 rounded-circle p-2 me-2">
+                                                <i class="fas fa-truck text-primary"></i>
+                                            </div>
+                                            <span>@appro.Fournisseur?.Nom</span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        @if (appro.LignesApprovisionnement.Any())
+                                        {
+                                            <div class="dropdown">
+                                                <button class="btn btn-sm btn-outline-secondary dropdown-toggle" 
+                                                        type="button" data-bs-toggle="dropdown">
+                                                    @appro.LignesApprovisionnement.Count article(s)
+                                                </button>
+                                                <ul class="dropdown-menu">
+                                                    @foreach (var ligne in appro.LignesApprovisionnement)
+                                                    {
+                                                        <li>
+                                                            <a class="dropdown-item" href="#">
+                                                                @ligne.Article?.Nom - 
+                                                                @ligne.Quantite x @ligne.PrixUnitaire.ToString("NO") CFA
+                                                            </a>
+                                                        </li>
+                                                    }
+                                                </ul>
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-warning">Aucun article</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        <span class="fw-bold text-success">
+                                            @appro.MontantTotal.ToString("NO")CFA
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="badge @(appro.Statut.ToString() == "Auto" ? "bg-success" : "bg-info")">
+                                            @appro.Statut
+                                        </span>
+                                    </td>
+                                    <td class="text-end pe-4">
+                                        <div class="btn-group btn-group-sm">
+                                            <a asp-action="Details" asp-route-id="@appro.Id" 
+                                               class="btn btn-outline-primary" title="Voir détails">
+                                                <i class="fas fa-eye"></i>
+                                            </a>
+                                            <a asp-action="Delete" asp-route-id="@appro.Id" 
+                                               class="btn btn-outline-danger" title="Supprimer">
+                                                <i class="fas fa-trash-alt"></i>
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                        @if (Model.PaginationInfo.TotalPages > 1)
+                {
+                    <nav class="d-flex justify-content-between align-items-center p-3 border-top">
+                        <div>
+                            <small class="text-muted">
+                                Page @Model.PaginationInfo.CurrentPage sur @Model.PaginationInfo.TotalPages
+                            </small>
+                        </div>
+                        <ul class="pagination pagination-sm mb-0">
+                            <li class="page-item @(!Model.PaginationInfo.HasPrevious ? "disabled" : "")">
+                                <a class="page-link" 
+                                   asp-action="Index"
+                                   asp-route-page="@(Model.PaginationInfo.CurrentPage - 1)"
+                                   asp-route-search="@Model.SearchTerm"
+                                   asp-route-fournisseurId="@Model.FournisseurId"
+                                   asp-route-articleId="@Model.ArticleId"
+                                   asp-route-dateDebut="@(Model.DateDebut?.ToString("yyyy-MM-dd"))"
+                                   asp-route-dateFin="@(Model.DateFin?.ToString("yyyy-MM-dd"))"
+                                   asp-route-tri="@Model.Tri">
+                                    Précédent
+                                </a>
+                            </li>
+                            
+                            @for (int i = 1; i <= Model.PaginationInfo.TotalPages; i++)
+                            {
+                                <li class="page-item @(i == Model.PaginationInfo.CurrentPage ? "active" : "")">
+                                    <a class="page-link" 
+                                       asp-action="Index"
+                                       asp-route-page="@i"
+                                       asp-route-search="@Model.SearchTerm"
+                                       asp-route-fournisseurId="@Model.FournisseurId"
+                                       asp-route-articleId="@Model.ArticleId"
+                                       asp-route-dateDebut="@(Model.DateDebut?.ToString("yyyy-MM-dd"))"
+                                       asp-route-dateFin="@(Model.DateFin?.ToString("yyyy-MM-dd"))"
+                                       asp-route-tri="@Model.Tri">
+                                        @i
+                                    </a>
+                                </li>
+                            }
+                            
+                            <li class="page-item @(!Model.PaginationInfo.HasNext ? "disabled" : "")">
+                                <a class="page-link" 
+                                   asp-action="Index"
+                                   asp-route-page="@(Model.PaginationInfo.CurrentPage + 1)"
+                                   asp-route-search="@Model.SearchTerm"
+                                   asp-route-fournisseurId="@Model.FournisseurId"
+                                   asp-route-articleId="@Model.ArticleId"
+                                   asp-route-dateDebut="@(Model.DateDebut?.ToString("yyyy-MM-dd"))"
+                                   asp-route-dateFin="@(Model.DateFin?.ToString("yyyy-MM-dd"))"
+                                   asp-route-tri="@Model.Tri">
+                                    Suivant
+                                </a>
+                            </li>
+                        </ul>
+                    </nav>
+                }
+            }
+                        <tfoot>
+                            <tr>
+                                <td colspan="7" class="text-center">
+                                    <nav aria-label="Page navigation">
+                                        <ul class="pagination justify-content-center">
+                                            <li class="page-item @(!Model.PaginationInfo.HasPrevious ? "disabled" : "")">
+                                                <a class="page-link" 
+                                                asp-action="Index"
+                                                asp-route-page="@(Model.PaginationInfo.CurrentPage - 1)"
+                                                asp-route-search="@Model.SearchTerm"
+                                                asp-route-fournisseurId="@Model.FournisseurId"
+                                                asp-route-articleId="@Model.ArticleId"
+                                                asp-route-dateDebut="@(Model.DateDebut?.ToString("yyyy-MM-dd"))"
+                                                asp-route-dateFin="@(Model.DateFin?.ToString("yyyy-MM-dd"))"
+                                                asp-route-tri="@Model.Tri">
+                                                    &laquo; Précédent
+                                                </a>
+                                            </li>
+                                            
+                                            @for (int i = 1; i <= Model.PaginationInfo.TotalPages; i++)
+                                            {
+                                                <li class="page-item @(i == Model.PaginationInfo.CurrentPage ? "active" : "")">
+                                                    <a class="page-link" 
+                                                    asp-action="Index"
+                                                    asp-route-page="@i"
+                                                    asp-route-search="@Model.SearchTerm"
+                                                    asp-route-fournisseurId="@Model.FournisseurId"
+                                                    asp-route-articleId="@Model.ArticleId"
+                                                    asp-route-dateDebut="@(Model.DateDebut?.ToString("yyyy-MM-dd"))"
+                                                    asp-route-dateFin="@(Model.DateFin?.ToString("yyyy-MM-dd"))"
+                                                    asp-route-tri="@Model.Tri">
+                                                        @i
+                                                    </a>
+                                                </li>
+                                            }
+                                            
+                                            <li class="page-item @(!Model.PaginationInfo.HasNext ? "disabled" : "")">
+                                                <a class="page-link" 
+                                                asp-action="Index"
+                                                asp-route-page="@(Model.PaginationInfo.CurrentPage + 1)"
+                                                asp-route-search="@Model.SearchTerm"
+                                                asp-route-fournisseurId="@Model.FournisseurId"
+                                                asp-route-articleId="@Model.ArticleId"
+                                                asp-route-dateDebut="@(Model.DateDebut?.ToString("yyyy-MM-dd"))"
+                                                asp-route-dateFin="@(Model.DateFin?.ToString("yyyy-MM-dd"))"
+                                                asp-route-tri="@Model.Tri">
+                                                    Suivant &raquo;
+                                                </a>
+                                            </li>
+                                        </ul>
+                                    </nav>
+                                    
+                                    <div class="text-muted mt-2">
+                                        Page @Model.PaginationInfo.CurrentPage sur @Model.PaginationInfo.TotalPages 
+                                        (@Model.PaginationInfo.TotalItems approvisionnements)
+                                    </div>
+                                </td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+
+                }
+            else
+            {
+                <div class="text-center py-5">
+                    <div class="mb-4">
+                        <i class="fas fa-box-open fa-4x text-muted opacity-25"></i>
+                    </div>
+                    <h4 class="text-muted">Aucun approvisionnement trouvé</h4>
+                    <p class="text-muted mb-4">
+                        @if (!string.IsNullOrEmpty(Model.SearchTerm) || 
+                             Model.DateDebut.HasValue || 
+                             Model.DateFin.HasValue)
+                        {
+                            <span>Aucun résultat pour vos critères de recherche</span>
+                        }
+                        else
+                        {
+                            <span>Commencez par créer votre premier approvisionnement</span>
+                        }
+                    </p>
+                    <a asp-action="Create" class="btn btn-primary">
+                        <i class="fas fa-plus-circle me-2"></i>Créer un approvisionnement
+                    </a>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <style>
+        .table-hover tbody tr:hover {
+            background-color: rgba(0, 123, 255, 0.05);
+        }
+        
+        .badge.bg-success {
+            background-color: #28a745 !important;
+        }
+        
+        .badge.bg-info {
+            background-color: #17a2b8 !important;
+        }
+        
+        .table > :not(caption) > * > * {
+            vertical-align: middle;
+        }
+        
+        .dropdown-toggle::after {
+            margin-left: 0.5em;
+        }
+    </style>
+}
